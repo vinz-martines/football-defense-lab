@@ -1,20 +1,55 @@
 # football-defense-lab
 
-Work in progress. Goal: diagnose *why* a team concedes goals (shot volume vs. shot quality vs. variance),
-starting from the question "why is Inter conceding more than last season?".
+Defensive diagnostics for football teams: **when a team starts conceding more, is it a real
+problem or noise?** Built around Serie A shot-level xG data.
 
-## Status
-- [x] Repository skeleton, CI
-- [ ] FotMob data ingestion (shotmap with xG / xGOT)
-- [ ] Defensive decomposition model with uncertainty
-- [ ] Streamlit app
+Motivating question: *why does a team concede many more goals than the season before?*
+The toolkit splits the change into shot **volume**, shot **quality** and **conversion**
+(goals vs xG), and a ten-season study measures how much of a bad (or good) defensive
+season actually carries over to the next one.
 
-## Development
+## What is in the repository
+
+| Part | What it does |
+|---|---|
+| `src/defense_lab/schema.py` | Canonical shots / matches tables and validation, including a goal-by-goal reconciliation with the official scores |
+| `src/defense_lab/understat_rds.py` | Source adapter for the Understat shot dump (swappable: analysis code only reads the canonical tables) |
+| `src/defense_lab/defense.py` | Team-season defensive table and the exact volume / quality / conversion decomposition |
+| `src/defense_lab/forecast.py` | Leave-one-season-out evaluation, team-clustered coefficients, bootstrap comparisons |
+| `scripts/` | `build_dataset.py` (raw dump -> Parquet), `run_persistence_study.py` (report + figure) |
+| `reports/persistence_study.md` | The study, with tables, figure and limitations |
+
+## Findings so far (Serie A 2014/15 - 2024/25, 170 consecutive-season team pairs)
+
+- Defence is persistent: last season's goals conceded per match (relative to the league)
+  explain a large share of next season's.
+- xG conceded predicts next season slightly better than goals conceded
+  (error 0.236 vs 0.245 goals per match), but **the difference is not statistically
+  distinguishable from noise** at this sample size.
+- In a joint model, about 28% of the gap between goals and xG conceded carries into the
+  next season (95% interval 3%-54%): part of it persists, part reverts.
+
+Full numbers, figure and caveats: [`reports/persistence_study.md`](reports/persistence_study.md).
+
+## Status and limits
+
+- **Data coverage.** The shot data comes from a public dump of Understat data distributed by
+  the `worldfootballR` project. It covers 2014/15 - 2024/25 (2024/25 has 374 of 380 matches)
+  and stops in September 2025, so recent seasons are **not** included. The raw data is not
+  redistributed here; credit for it goes to Understat and `worldfootballR`.
+- Understat was unavailable when this was built, and FotMob rejects scripted requests, so
+  `fotmob.py` and `scripts/probe_fotmob.py` are experimental and currently do not work.
+- Next: ingest 2025/26 and 2026/27 from another source through the same schema, then apply
+  the decomposition to current teams; Streamlit app; deployment.
+
+## Reproduce
+
 ```bash
 python -m venv .venv
-source .venv/bin/activate        # Windows: .venv\Scripts\activate
+.venv\Scripts\Activate.ps1          # Linux/Mac: source .venv/bin/activate
 pip install -e ".[dev]"
 pytest
+# place the dump at data/raw/serie_a_shots.rds, then:
+python scripts/build_dataset.py data/raw/serie_a_shots.rds
+python scripts/run_persistence_study.py
 ```
-
-Data source: FotMob (unofficial, public pages). Raw data is not redistributed in this repository.

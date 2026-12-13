@@ -1,0 +1,7 @@
+model,term,coef,ci_low,ci_high,r2,n
+goals conceded,ga_pm,0.7187,0.5759,0.8615,0.4233,170
+xG conceded,xga_pm,0.7835,0.6224,0.9445,0.4627,170
+goals + xG conceded,ga_pm,0.2835,0.0296,0.5374,0.4804,170
+goals + xG conceded,xga_pm,0.5308,0.2539,0.8077,0.4804,170
+shot volume + shot quality,sa_pm,0.087,0.0706,0.1033,0.4689,170
+shot volume + shot quality,xg_per_shot_against,8.1762,5.5067,10.8457,0.4689,170

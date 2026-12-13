@@ -1,0 +1,6 @@
+model,rmse,rmse_vs_baseline_pct
+league average (no team effect),0.328,0.0
+goals conceded,0.2449,-25.3362
+xG conceded,0.2364,-27.9309
+goals + xG conceded,0.234,-28.6484
+shot volume + shot quality,0.2364,-27.9124
