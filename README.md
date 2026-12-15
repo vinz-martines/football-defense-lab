@@ -14,9 +14,10 @@ season actually carries over to the next one.
 |---|---|
 | `src/defense_lab/schema.py` | Canonical shots / matches tables and validation, including a goal-by-goal reconciliation with the official scores |
 | `src/defense_lab/understat_rds.py` | Source adapter for the Understat shot dump (swappable: analysis code only reads the canonical tables) |
+| `src/defense_lab/fotmob_apify.py` | Source adapter for FotMob match records exported from an Apify actor (shot-level xG and xGOT); stops loudly on anything not yet verified |
 | `src/defense_lab/defense.py` | Team-season defensive table and the exact volume / quality / conversion decomposition |
 | `src/defense_lab/forecast.py` | Leave-one-season-out evaluation, team-clustered coefficients, bootstrap comparisons |
-| `scripts/` | `build_dataset.py` (raw dump -> Parquet), `run_persistence_study.py` (report + figure) |
+| `scripts/` | `build_dataset.py` and `build_fotmob_dataset.py` (raw data -> Parquet, with data-quality checks), `run_persistence_study.py` (report + figure) |
 | `reports/persistence_study.md` | The study, with tables, figure and limitations |
 
 ## Findings so far (Serie A 2014/15 - 2024/25, 170 consecutive-season team pairs)
@@ -37,10 +38,14 @@ Full numbers, figure and caveats: [`reports/persistence_study.md`](reports/persi
   the `worldfootballR` project. It covers 2014/15 - 2024/25 (2024/25 has 374 of 380 matches)
   and stops in September 2025, so recent seasons are **not** included. The raw data is not
   redistributed here; credit for it goes to Understat and `worldfootballR`.
-- Understat was unavailable when this was built, and FotMob rejects scripted requests, so
+- Understat was unavailable when this was built and FotMob rejects scripted requests, so
   `fotmob.py` and `scripts/probe_fotmob.py` are experimental and currently do not work.
-- Next: ingest 2025/26 and 2026/27 from another source through the same schema, then apply
-  the decomposition to current teams; Streamlit app; deployment.
+- Recent seasons come from a FotMob export produced with a third-party Apify actor, read by
+  `fotmob_apify.py`. The adapter is verified on one real match (shot counts, xG and xGOT match
+  the match's own statistics) but own goals are not handled yet. FotMob and Understat use
+  different xG models, so the two sources are never mixed in one comparison.
+- Next: ingest 2025/26 and 2026/27 through the FotMob adapter, apply the decomposition to
+  current teams; Streamlit app; deployment.
 
 ## Reproduce
 
