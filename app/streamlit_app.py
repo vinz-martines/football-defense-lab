@@ -15,6 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from defense_lab.defense import team_season_defense
+from defense_lab.forecast import forecast_next
 from defense_lab.story import all_changes, explain, season_label
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -54,6 +55,32 @@ def factor_chart(d: dict) -> plt.Figure:
     return fig
 
 
+def forecast_panel(table: pd.DataFrame, team: str, season: int) -> None:
+    """Where goals conceded tend to go next season, from last season's xG conceded."""
+    f = forecast_next(table, team, season, MIN_MATCHES)
+    st.subheader(f"Where is {team} heading in {season_label(season + 1)}?")
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Expected goals conceded / match", f"{f['pred']:.2f}")
+    c2.metric("Rough range", f"{f['low']:.2f} - {f['high']:.2f}")
+    if np.isnan(f["actual"]):
+        c3.metric("Actual", "not in data")
+    else:
+        c3.metric("Actual", f"{f['actual']:.2f}", f"{f['actual'] - f['pred']:+.2f} vs forecast",
+                  delta_color="off")
+    st.write(
+        f"In {season_label(season)} {team} conceded {f['xga_pm']:.2f} xG per match against a "
+        f"league average of {f['league_xga']:.2f}. Historically about {f['slope']:.0%} of such a "
+        "gap carried over to the next season and the rest moved back towards the average "
+        f"({f['n_pairs']} team pairs). The league average is assumed to stay at "
+        f"{f['league_ga']:.2f} goals per match."
+    )
+    st.caption(
+        "The fit never sees the season it predicts, so past seasons are an honest backtest. "
+        "The range is an approximation (+/- 1.96 typical errors) and is wide: use the number "
+        "as a tendency, not a prediction of the result."
+    )
+
+
 def main() -> None:
     st.set_page_config(page_title="Why does a team concede?", layout="centered")
     st.title("Why does a team concede?")
@@ -78,11 +105,12 @@ def main() -> None:
     c1.metric(f"Goals conceded / match {season_label(start)}", f"{d['ga_pm_from']:.2f}")
     c2.metric(f"{season_label(start + 1)}", f"{d['ga_pm_to']:.2f}", f"{d['pct_change']:+.0%}",
               delta_color="inverse")
-    c3.metric("Conversion z", f"{d['z_conversion']:+.1f}")
+    c3.metric("Noise check (z)", f"{d['z_conversion']:+.1f}")
 
     st.pyplot(factor_chart(d))
     for line in d["lines"]:
         st.write(line)
+    forecast_panel(table, team, start + 1)
 
     with st.expander("How to read this, and what it cannot tell you"):
         st.markdown(

@@ -46,36 +46,49 @@ def explain(table: pd.DataFrame, team: str, season_from: int, season_to: int,
     d["percentiles"] = {k: _percentile(context[k], d[k]) for k in (*TERMS, "total_log_change")}
     d["n_context"] = len(context)
 
+    t = table.set_index(["season", "team"])
+    r0, r1 = t.loc[(season_from, team)], t.loc[(season_to, team)]
     a, b = season_label(season_from), season_label(season_to)
-    direction = "more" if d["pct_change"] > 0 else "fewer"
-    lines = [(
-        f"{team} conceded {d['ga_pm_from']:.2f} goals per match in {a} and "
-        f"{d['ga_pm_to']:.2f} in {b} ({d['pct_change']:+.0%}, i.e. {direction} goals)."
-    )]
-    lines.append(
-        f"Shots conceded: x{np.exp(d['volume']):.2f}. Quality of those shots (xG per shot): "
-        f"x{np.exp(d['quality']):.2f}. Goals conceded relative to their xG: "
-        f"x{np.exp(d['conversion']):.2f}. The three multiply to x{np.exp(d['total_log_change']):.2f}."
-    )
+    lines = [
+        (f"{team} {a} -> {b} (each season is compared with the same team's previous season): "
+         f"goals conceded per match went from {d['ga_pm_from']:.2f} to {d['ga_pm_to']:.2f} "
+         f"({d['pct_change']:+.0%})."),
+        (f"Shots conceded per match: {r0['sa_pm']:.1f} -> {r1['sa_pm']:.1f} "
+         f"(x{np.exp(d['volume']):.2f})."),
+        (f"Quality of those shots, average xG per shot: {r0['xg_per_shot_against']:.3f} -> "
+         f"{r1['xg_per_shot_against']:.3f} (x{np.exp(d['quality']):.2f})."),
+        (f"Goals conceded per unit of xG conceded: {r0['goals_against'] / r0['xga']:.2f} -> "
+         f"{r1['goals_against'] / r1['xga']:.2f} (x{np.exp(d['conversion']):.2f}). "
+         "Above 1 means more goals than the shots deserved."),
+        f"The three factors multiply to x{np.exp(d['total_log_change']):.2f}.",
+    ]
     biggest = max(TERMS, key=lambda k: abs(d[k]))
     names = {"volume": "the number of shots conceded", "quality": "the quality of the shots conceded",
              "conversion": "goals conceded relative to xG"}
-    lines.append(f"The largest single term is {names[biggest]}.")
-    if abs(d["z_conversion"]) < Z_NOISE:
+    lines.append(f"The factor that moved most is {names[biggest]}.")
+    z = d["z_conversion"]
+    if abs(z) < Z_NOISE:
         lines.append(
-            f"The conversion term is within ordinary noise (z = {d['z_conversion']:+.1f}), so it "
-            "should not be read as a goalkeeper or finishing story."
+            f"Noise check: z = {z:+.1f}. The goals-versus-xG factor moved by about {abs(z):.1f} "
+            "standard errors, which is what chance alone produces in a typical season (below 2). "
+            "So it is not evidence of a goalkeeper or finishing change."
         )
     else:
         lines.append(
-            f"The conversion term is large relative to noise (z = {d['z_conversion']:+.1f}); "
-            "that points to goalkeeping, finishing, luck or own goals rather than to the "
-            "chances conceded."
+            f"Noise check: z = {z:+.1f}. The goals-versus-xG factor moved by about {abs(z):.1f} "
+            "standard errors, more than chance alone usually produces (2 or more). That points "
+            "to goalkeeping, finishing, luck or own goals rather than to the chances conceded."
         )
     p = d["percentiles"]["total_log_change"]
-    lines.append(
-        f"Compared with {d['n_context']} team changes between consecutive seasons in this "
-        f"data, this change is larger than {p:.0f}% of them."
-    )
+    if d["pct_change"] >= 0:
+        lines.append(
+            f"Ranking: a deterioration larger than {p:.0f} of 100 comparable changes "
+            f"(a team against its own previous season, {d['n_context']} cases in the data)."
+        )
+    else:
+        lines.append(
+            f"Ranking: an improvement larger than {100 - p:.0f} of 100 comparable changes "
+            f"(a team against its own previous season, {d['n_context']} cases in the data)."
+        )
     d["lines"] = lines
     return d

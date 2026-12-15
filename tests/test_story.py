@@ -45,6 +45,12 @@ def test_noise_wording_follows_z():
     d = explain(t, "A", 2020, 2021)
     text = " ".join(d["lines"])
     if abs(d["z_conversion"]) < 2:
-        assert "within ordinary noise" in text
+        assert "not evidence of a goalkeeper" in text
     else:
-        assert "large relative to noise" in text
+        assert "more than chance alone usually produces" in text
+
+
+def test_lines_show_absolute_values_and_comparator():
+    d = explain(make_table(), "A", 2020, 2021)
+    text = " ".join(d["lines"])
+    assert "previous season" in text and "Shots conceded per match: 10.0 -> 11.0" in text

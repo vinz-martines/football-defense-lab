@@ -84,3 +84,41 @@ def coefficients(pairs: pd.DataFrame) -> pd.DataFrame:
             rows.append({"model": name, "term": c, "coef": fit.params[c], "ci_low": lo,
                          "ci_high": hi, "r2": fit.rsquared, "n": int(fit.nobs)})
     return pd.DataFrame(rows)
+
+
+def fit_persistence(pairs: pd.DataFrame, col: str = "xga_pm") -> dict:
+    """Fit next season's league-relative goals conceded on this season's league-relative xG."""
+    x = np.column_stack([np.ones(len(pairs)), pairs[col].to_numpy()])
+    y = pairs["ga_next"].to_numpy()
+    beta, *_ = np.linalg.lstsq(x, y, rcond=None)
+    resid = y - x @ beta
+    dof = max(len(pairs) - 2, 1)
+    return {"intercept": float(beta[0]), "slope": float(beta[1]),
+            "resid_sd": float(np.sqrt((resid**2).sum() / dof)), "n": len(pairs)}
+
+
+def forecast_next(table: pd.DataFrame, team: str, season: int, min_matches: int = 30) -> dict:
+    """Expected goals conceded per match in ``season + 1`` for ``team``.
+
+    The persistence fit never sees the (season, season + 1) transition it is asked about
+    (leave-one-season-out), so a forecast of a past season is an honest backtest. The league
+    average of ``season`` stands in for the unknown league average of the next season.
+    ``low`` / ``high`` are +/- 1.96 residual standard deviations: an approximation that
+    assumes roughly normal, constant-variance errors.
+    """
+    pairs = build_pairs(table, min_matches)
+    fit = fit_persistence(pairs[pairs["season_t"] != season])
+    rows = table[(table["season"] == season) & (table["matches"] >= min_matches)]
+    row = rows[rows["team"] == team].iloc[0]
+    league_ga, league_xga = rows["ga_pm"].mean(), rows["xga_pm"].mean()
+    pred = league_ga + fit["intercept"] + fit["slope"] * (row["xga_pm"] - league_xga)
+    nxt = table[(table["season"] == season + 1) & (table["team"] == team)
+                & (table["matches"] >= min_matches)]
+    return {
+        "team": team, "season": season, "league_ga": float(league_ga),
+        "xga_pm": float(row["xga_pm"]), "league_xga": float(league_xga),
+        "ga_pm": float(row["ga_pm"]), "pred": float(pred),
+        "low": float(pred - 1.96 * fit["resid_sd"]), "high": float(pred + 1.96 * fit["resid_sd"]),
+        "actual": float(nxt["ga_pm"].iloc[0]) if len(nxt) else float("nan"),
+        "slope": fit["slope"], "resid_sd": fit["resid_sd"], "n_pairs": fit["n"],
+    }
