@@ -78,6 +78,12 @@ def test_post_is_a_verified_outcome():
     assert shots.iloc[0]["outcome"] == "post"
 
 
+def test_throw_in_set_piece_maps_to_set_piece():
+    shots, _ = to_canonical([record(shots=[shot(1, 10, situation="ThrowInSetPiece")],
+                                    home_score=0, away_score=0)])
+    assert shots.iloc[0]["situation"] == "set_piece"
+
+
 def test_own_goal_is_not_silently_handled():
     rec = record(shots=[shot(1, 10, event="Goal", own_goal=True)])
     with pytest.raises(NotImplementedError, match="own goal"):

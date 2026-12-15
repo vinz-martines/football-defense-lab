@@ -29,6 +29,7 @@ SITUATION_MAP = {
     "FastBreak": "open_play",       # a sub-type of open play: the distinction is dropped
     "FromCorner": "corner",
     "SetPiece": "set_piece",
+    "ThrowInSetPiece": "set_piece",   # counted as set play in FotMob xG split (verified)
     "FreeKick": "direct_free_kick",
     "Penalty": "penalty",
 }
