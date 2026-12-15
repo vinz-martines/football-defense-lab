@@ -17,7 +17,9 @@ season actually carries over to the next one.
 | `src/defense_lab/fotmob_apify.py` | Source adapter for FotMob match records exported from an Apify actor (shot-level xG and xGOT); stops loudly on anything not yet verified |
 | `src/defense_lab/defense.py` | Team-season defensive table and the exact volume / quality / conversion decomposition |
 | `src/defense_lab/forecast.py` | Leave-one-season-out evaluation, team-clustered coefficients, bootstrap comparisons |
-| `scripts/` | `build_dataset.py` and `build_fotmob_dataset.py` (raw data -> Parquet, with data-quality checks), `run_persistence_study.py` (report + figure) |
+| `src/defense_lab/story.py` | Turns a decomposition into plain-language lines, with context against every other team change and a z-score for the conversion term |
+| `app/streamlit_app.py` | Streamlit demo: pick a team and a season change, see the volume / quality / conversion split |
+| `scripts/` | `build_dataset.py` and `build_fotmob_dataset.py` (raw data -> Parquet, with data-quality checks), `run_persistence_study.py` (report + figure), `export_team_table.py` (aggregates for the app) |
 | `reports/persistence_study.md` | The study, with tables, figure and limitations |
 
 ## Findings so far (Serie A 2014/15 - 2024/25, 170 consecutive-season team pairs)
@@ -57,4 +59,11 @@ pytest
 # place the dump at data/raw/serie_a_shots.rds, then:
 python scripts/build_dataset.py data/raw/serie_a_shots.rds
 python scripts/run_persistence_study.py
+python scripts/export_team_table.py
+pip install -e ".[app]"
+streamlit run app/streamlit_app.py
 ```
+
+The demo reads `app/data/team_season_defense.csv`, a team-season aggregate derived from the
+Understat data. It is git-ignored by default; whether to publish it (for example to deploy the
+app) is a decision about third-party data terms, not a technical one.

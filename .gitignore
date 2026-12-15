@@ -12,3 +12,5 @@ data/raw/*
 data/processed/
 .positron/
 .DS_Store
+# aggregates derived from third-party data: publish only deliberately
+app/data/
