@@ -1,5 +1,7 @@
 # football-defense-lab
 
+![Streamlit app: Inter 2023/24 to 2024/25, split into shot volume, shot quality and conversion, with a forecast for 2025/26](docs/app-screenshot.png)
+
 Defensive diagnostics for football teams: **when a team starts conceding more, is it a real
 problem or noise?** Built around Serie A shot-level xG data.
 
