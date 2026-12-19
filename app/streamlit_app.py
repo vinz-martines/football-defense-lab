@@ -86,7 +86,15 @@ def main() -> None:
     st.title("Why does a team concede?")
     st.caption("Serie A, 2014/15 - 2024/25. Shot-level xG from Understat via worldfootballR.")
 
-    table = load_table()
+    try:
+        table = load_table()
+    except FileNotFoundError:
+        st.error(
+            "No data found. Create `app/data/team_season_defense.csv` with "
+            "`python scripts/export_team_table.py`, or mount the folder when running Docker "
+            "(see the README)."
+        )
+        return
     ok = table[table["matches"] >= MIN_MATCHES]
     teams = sorted(ok["team"].unique())
     team = st.sidebar.selectbox("Team", teams, index=teams.index("Inter") if "Inter" in teams else 0)

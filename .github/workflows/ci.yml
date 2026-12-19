@@ -11,3 +11,18 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check .
       - run: pytest
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t defense-lab .
+      - name: Smoke test (no data mounted: the server must still come up)
+        run: |
+          docker run -d --name app -p 8501:8501 defense-lab
+          for i in $(seq 1 30); do
+            curl -fs http://localhost:8501/_stcore/health && break
+            sleep 2
+          done
+          curl -fs http://localhost:8501/_stcore/health
+      - if: failure()
+        run: docker logs app

@@ -68,3 +68,22 @@ streamlit run app/streamlit_app.py
 The demo reads `app/data/team_season_defense.csv`, a team-season aggregate derived from the
 Understat data. It is git-ignored by default; whether to publish it (for example to deploy the
 app) is a decision about third-party data terms, not a technical one.
+
+## Docker
+
+```bash
+docker build -t defense-lab .
+docker run --rm -p 8501:8501 -v "${PWD}/app/data:/app/app/data:ro" defense-lab
+```
+
+Then open http://localhost:8501. The image contains code only: no data is baked in. The
+folder `app/data` (created by `scripts/export_team_table.py`) is mounted at run time. Without
+it the app starts and shows a message explaining what is missing. CI builds the image and
+checks that the server comes up.
+
+## Data and publication
+
+No third-party data is committed to this repository, and the Docker image contains none.
+There is no public live demo yet: the app needs team-season aggregates derived from Understat
+data, and I have not confirmed that publishing them is allowed. Until I do, the demo runs
+locally or in Docker from data you generate yourself.
