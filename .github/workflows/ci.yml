@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -t defense-lab .
-      - name: Smoke test (no data mounted: the server must still come up)
+      - name: Smoke test with no data mounted
         run: |
           docker run -d --name app -p 8501:8501 defense-lab
           for i in $(seq 1 30); do
